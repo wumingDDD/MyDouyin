@@ -11,8 +11,8 @@ import (
 	"douyin/internal/media"
 )
 
-// #335: when the controls hide, a thin progress line stays at the foot of
-// the video; it goes when the controls come back and in 清屏.
+// Bilibili playback draws no mini progress bar: hiding the controls or
+// entering 清屏 leaves the bottom of the picture alone.
 func TestBiliMiniProgressWhenControlsHide(t *testing.T) {
 	t.Parallel()
 	svc := &stubBiliService{}
@@ -44,11 +44,8 @@ func TestBiliMiniProgressWhenControlsHide(t *testing.T) {
 	if _, ok := tt.Find("进度"); ok {
 		t.Fatal("controls did not hide")
 	}
-	if _, ok := tt.Find("迷你进度条"); !ok {
-		t.Fatal("no mini progress with the controls hidden")
-	}
-	if dir := os.Getenv("DY_PAYWALL_SHOT"); dir != "" {
-		shoot(t, tt, filepath.Join(dir, "bili-mini-progress.png"))
+	if _, ok := tt.Find("迷你进度条"); ok {
+		t.Fatal("mini progress drawn with the controls hidden")
 	}
 
 	a.clear = true
