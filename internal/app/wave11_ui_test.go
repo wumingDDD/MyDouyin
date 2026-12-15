@@ -14,7 +14,6 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"douyin/internal/dy"
 	"douyin/internal/fq"
 	"douyin/internal/hg"
 )
@@ -108,10 +107,8 @@ func TestWave11TheaterNoWhiteRoundedCorners(t *testing.T) {
 	})
 }
 
-// #426, #335: a VOD renders a subtle pass-through bottom progress bar while
-// full controls are faded out, 清屏 or not, as bilibili.com's, cross-fades
-// cleanly when controls reveal, and stays hidden for live, album, or
-// zero-duration videos.
+// Short-video playback draws no mini progress bar: once the controls fade
+// out in 沉浸播放, 清屏 or not, the picture is left alone at its bottom edge.
 func TestWave11ClearScreenMiniProgressBar(t *testing.T) {
 	t.Parallel()
 	p := stub("推荐", 1)
@@ -129,7 +126,7 @@ func TestWave11ClearScreenMiniProgressBar(t *testing.T) {
 		tt.Frame()
 	}
 
-	// Non-clear mode: hiding controls shows the mini progress bar too.
+	// Non-clear mode: hiding controls leaves no mini progress bar.
 	tt.Frame()
 	bar, ok := tt.Find("进度")
 	if !ok {
@@ -141,81 +138,34 @@ func TestWave11ClearScreenMiniProgressBar(t *testing.T) {
 	if _, ok := tt.Find("进度"); ok {
 		t.Fatal("controls did not hide in non-clear mode")
 	}
-	if _, ok := tt.Find("迷你进度条"); !ok {
-		t.Fatal("mini progress bar should show once the controls hide, without 清屏")
+	if _, ok := tt.Find("迷你进度条"); ok {
+		t.Fatal("mini progress bar must not show once the controls hide")
 	}
 
-	// Enable clear-screen mode: with controls hidden, the 3 DIP mini progress bar stays at the bottom edge.
+	// Clear-screen idle leaves no mini progress bar either.
 	a.setClear(true)
 	settle(300 * time.Millisecond)
 	if _, ok := tt.Find("进度"); ok {
 		t.Fatal("full controls should stay hidden in clear-screen idle")
 	}
-	mini, ok := tt.Find("迷你进度条")
-	if !ok {
-		t.Fatal("expected clear-screen mini progress bar when controls are faded")
-	}
-	if mini.H < 2 || mini.H > 3 {
-		t.Fatalf("unexpected mini progress bar height: %v (want 3)", mini.H)
+	if _, ok := tt.Find("迷你进度条"); ok {
+		t.Fatal("expected no clear-screen mini progress bar when controls are faded")
 	}
 
-	// Verify rendered pixels: played left portion (at 50%) is visibly brighter than unplayed right portion.
-	img := tt.Image()
-	scaleX := float32(img.Rect.Dx()) / 1100
-	scaleY := float32(img.Rect.Dy()) / 760
-	sampleY := min(img.Rect.Dy()-1, int((mini.Y+mini.H/2)*scaleY))
-	leftPx := img.RGBAAt(int((mini.X+mini.W*0.25)*scaleX), sampleY)
-	rightPx := img.RGBAAt(int((mini.X+mini.W*0.75)*scaleX), sampleY)
-	if leftPx.R <= rightPx.R+40 {
-		t.Fatalf("expected played fill to be brighter than unplayed track: left=%+v right=%+v", leftPx, rightPx)
-	}
-
-	// PassThrough check: clicking on the mini progress bar passes through to picture (toggles pause after doubleClickWait).
-	if a.paused {
-		t.Fatal("expected playing before click")
-	}
-	tt.ClickAt(mini.X+mini.W*0.5, mini.Y+mini.H*0.5)
+	// Pausing still brings the full controls back.
+	tt.ClickAt(videoX, videoY)
 	tt.Advance(doubleClickWait + 20*time.Millisecond)
 	tt.Frame()
 	if !a.paused {
-		t.Fatal("click on mini progress bar was intercepted instead of passing through to pause video")
+		t.Fatal("click on the picture did not pause playback")
 	}
-	// Pausing reveals full controls (alpha -> 1), hiding the mini progress bar.
 	tt.Advance(250 * time.Millisecond)
 	tt.Frame()
 	if _, ok := tt.Find("进度"); !ok {
 		t.Fatal("full controls should appear when paused")
 	}
 	if _, ok := tt.Find("迷你进度条"); ok {
-		t.Fatal("mini progress bar should hide once full controls are visible")
-	}
-
-	// Negative cases in clear-screen with controls hidden: live, album, zero duration.
-	a.paused = false
-	tt.Move(10, 10)
-	settle(300 * time.Millisecond)
-	if _, ok := tt.Find("迷你进度条"); !ok {
-		t.Fatal("mini progress bar did not return after unpausing")
-	}
-
-	s.v.Live = &dy.Live{RoomID: "live1", Viewers: "100"}
-	tt.Frame()
-	if _, ok := tt.Find("迷你进度条"); ok {
-		t.Fatal("mini progress bar must not show for live videos")
-	}
-	s.v.Live = nil
-
-	s.v.Album = &dy.PhotoAlbum{Photos: []dy.Photo{{URL: "https://example.com/1.jpg"}}}
-	tt.Frame()
-	if _, ok := tt.Find("迷你进度条"); ok {
-		t.Fatal("mini progress bar must not show for album posts")
-	}
-	s.v.Album = nil
-
-	s.v.Duration = 0
-	tt.Frame()
-	if _, ok := tt.Find("迷你进度条"); ok {
-		t.Fatal("mini progress bar must not show when duration is 0")
+		t.Fatal("mini progress bar must not show when the controls are visible")
 	}
 }
 
