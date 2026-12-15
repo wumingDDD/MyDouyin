@@ -2948,14 +2948,6 @@ func (a *app) stage(c *ui.Context, p *page) {
 		if overOverlay && !overlayHovered {
 			c.After(controlsHideAfter)
 		}
-		if !s.v.IsAlbum() && s.v.Live == nil && !bare {
-			a.miniProgress(c, "mini-progress", a.fullScreen(), func() time.Duration {
-				if s.vp != nil {
-					return s.at()
-				}
-				return at
-			}, slotDuration(s), s.vp != nil && !a.paused, alpha, white)
-		}
 		a.boostBadge(c)
 		a.stageIndicator(c)
 		a.drawStageClock(c, a.fullScreen(), alpha)
