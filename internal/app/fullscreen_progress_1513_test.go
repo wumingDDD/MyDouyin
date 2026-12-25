@@ -10,13 +10,13 @@ import (
 )
 
 // checkFullscreenProgress hides a player's controls windowed and in 全屏, with
-// 全屏隐藏进度条 off and on: only 全屏 with it on goes without the thin line,
-// and the controls still come back with their own bar (#1513).
+// 全屏隐藏进度条 off and on: the controls still come back with their own bar
+// (#1513). This fork removes the thin line from Douyin and Bilibili altogether.
 func checkFullscreenProgress(t *testing.T, a *app, tt *ui.Tester) {
 	t.Helper()
 	x := float32(300)
-	for _, tc := range []struct{ full, hide, line bool }{
-		{false, false, true}, {true, false, true}, {true, true, false}, {false, true, true},
+	for _, tc := range []struct{ full, hide bool }{
+		{false, false}, {true, false}, {true, true}, {false, true},
 	} {
 		a.winFS, a.fsHideProgress = tc.full, tc.hide
 		tt.Frame()
@@ -35,8 +35,8 @@ func checkFullscreenProgress(t *testing.T, a *app, tt *ui.Tester) {
 		if _, ok := tt.Find("进度"); ok {
 			t.Fatalf("%+v: the controls did not hide", tc)
 		}
-		if _, ok := tt.Find("迷你进度条"); ok != tc.line {
-			t.Fatalf("%+v: thin line shown is %v", tc, ok)
+		if _, ok := tt.Find("迷你进度条"); ok {
+			t.Fatalf("%+v: thin line shown", tc)
 		}
 	}
 }
